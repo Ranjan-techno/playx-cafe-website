@@ -160,12 +160,21 @@ test('time rules: a start time already past today is rejected; later today and f
 test('time rules: the online opening-hours rules are reused unchanged', () => {
   mock.timers.enable({ apis: ['Date'], now: NOW });
   assert.equal(validateWalkInSchedule('2026-09-28', '18:00', 30, NOW)?.code, 'invalid_date', 'yesterday');
-  assert.equal(validateWalkInSchedule('2026-10-05', '18:00', 30, NOW)?.code, 'closed', 'a Monday');
+  assert.equal(validateWalkInSchedule('2026-10-05', '18:00', 30, NOW), null, 'a Monday is open like any other day');
   assert.equal(validateWalkInSchedule('2026-09-30', '10:45', 30, NOW)?.code, 'invalid_time', 'before 11:00');
   assert.equal(validateWalkInSchedule('2026-09-30', '22:45', 30, NOW)?.code, 'invalid_time', 'would end after 23:00');
   assert.equal(validateWalkInSchedule('2026-09-30', '22:30', 30, NOW), null, 'ends exactly at 23:00');
   assert.equal(validateWalkInSchedule('2026-09-30', '22:30', 60, NOW)?.code, 'invalid_time', 'a 60-minute session must also finish by 23:00');
   assert.equal(validateWalkInSchedule('2026-02-30', '18:00', 30, NOW)?.code, 'invalid_date');
+});
+
+test('time rules: a Monday walk-in follows the normal 11:00-23:00 schedule', () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  assert.equal(validateWalkInSchedule('2026-10-12', '11:00', 30, NOW), null, 'Monday opening time');
+  assert.equal(validateWalkInSchedule('2026-10-12', '22:30', 30, NOW), null, 'Monday, ends exactly at 23:00');
+  assert.equal(validateWalkInSchedule('2026-10-12', '10:45', 30, NOW)?.code, 'invalid_time', 'Monday before 11:00');
+  assert.equal(validateWalkInSchedule('2026-10-12', '22:45', 30, NOW)?.code, 'invalid_time', 'Monday, would end after 23:00');
+  assert.equal(validateWalkInSchedule('2026-10-12', '18:05', 30, NOW)?.code, 'invalid_time', 'Monday, off-grid');
 });
 
 test('counter amount: list price for CASH/UPI/CARD, 0.00 for COMPLIMENTARY', () => {

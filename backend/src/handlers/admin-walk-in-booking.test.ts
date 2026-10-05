@@ -272,13 +272,12 @@ test('product must be an active session: unknown 404, inactive 400, race pass 40
   assert.deepEqual(snapshot(w.store), { bookings: 0, allocations: 0, payments: 0 });
 });
 
-test('time rules through the handler: off-grid, already-passed, Monday, after hours -> 400, nothing written', async () => {
+test('time rules through the handler: off-grid, already-passed, past date, after hours -> 400, nothing written', async () => {
   const w = world();
   for (const [patch, error] of [
     [{ startTime: '18:10' }, 'invalid_time'],
     [{ startTime: '11:15' }, 'invalid_time'], // NOW is 11:30 IST
     [{ bookingDate: '2026-09-28' }, 'invalid_date'],
-    [{ bookingDate: '2026-10-05' }, 'closed'],
     [{ startTime: '22:45' }, 'invalid_time'],
     [{ startTime: '10:30' }, 'invalid_time'],
   ] as const) {
@@ -287,6 +286,13 @@ test('time rules through the handler: off-grid, already-passed, Monday, after ho
     assert.equal(res.body.error, error, JSON.stringify(patch));
   }
   assert.deepEqual(snapshot(w.store), { bookings: 0, allocations: 0, payments: 0 });
+});
+
+test('a Monday walk-in within 11:00-23:00 is accepted like any other day', async () => {
+  const w = world();
+  const res = await call(w.handler, adminEvent({ ...BODY, bookingDate: '2026-10-12', startTime: '18:00' })); // Monday
+  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+  assert.deepEqual(snapshot(w.store), { bookings: 1, allocations: 1, payments: 1 });
 });
 
 test('malformed body -> 400 invalid_request, before any DB connection', async () => {

@@ -92,9 +92,10 @@ export function createAvailabilityHandler(availabilityEnvironment: AppEnvironmen
       }
 
       // Reuses the same date-level rules POST /bookings enforces (past date, Grand Opening launch
-      // restriction, Monday closed) — effectiveOpenTime(query.date) is always a valid startTime for
-      // any session's duration (max 60 min, closing at 23:00) on a date that isn't itself rejected,
-      // so a violation here can only be invalid_date, not_yet_open, or closed, never invalid_time.
+      // restriction; open 7 days a week, so no day-of-week closure) — effectiveOpenTime(query.date)
+      // is always a valid startTime for any session's duration (max 60 min, closing at 23:00) on a
+      // date that isn't itself rejected, so a violation here can only be invalid_date or
+      // not_yet_open, never invalid_time.
       const openTimeForDate = effectiveOpenTime(query.date);
       const dayViolation = validateBookingSchedule(query.date, openTimeForDate, product.duration_minutes);
       if (dayViolation) {

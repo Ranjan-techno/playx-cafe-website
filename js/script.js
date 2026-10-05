@@ -67,7 +67,7 @@ const availabilityRetryBtn = document.getElementById('availabilityRetryBtn');
 // (backend/src/handlers/availability.ts) is the only source of which start
 // times are actually selectable for the chosen product/date - the frontend
 // never manufactures a slot itself. Play X's opening hours (11:00 AM-11:00 PM,
-// closed Mondays) - and the Grand Opening launch restriction (no session
+// open 7 days a week) - and the Grand Opening launch restriction (no session
 // bookable before 25 Sep 2026, 3:00 PM IST) - live only on the backend now
 // (backend/src/lib/opening-hours.ts); this file just renders whatever
 // `availableSlots` comes back, which is why the Grand Opening date is
@@ -1381,12 +1381,10 @@ if (xperienceSelect && simulatorSelect) {
 // Set minimum bookable date to "today" in IST (Play X's timezone - Chennai),
 // computed the same way as backend/src/lib/opening-hours.ts's todayInIst()
 // so this can't disagree with the backend about what "today" is just
-// because a visitor's device clock is in a different timezone. Also reject
-// Mondays - Play X is closed that day, so a date picker with no restriction
-// would let a customer request a slot that can never be honored.
+// because a visitor's device clock is in a different timezone. Play X is
+// open 7 days a week, so no day of the week is rejected here.
 const dateInput = document.getElementById('date');
 const dateError = document.getElementById('dateError');
-const MONDAY_MESSAGE = 'Play X is closed on Mondays. Please select another date.';
 const PAST_DATE_MESSAGE = 'Please select a date from today onwards.';
 // Grand Opening: 25 Sep 2026, 3:00 PM IST. Mirrors backend/src/lib/opening-hours.ts's
 // GRAND_OPENING_DATE - that file is the one real source of truth (GET /availability and POST
@@ -1427,13 +1425,11 @@ if (dateInput) {
       refreshTimeSlotAvailability();
       return;
     }
-    const [y, m, d] = dateInput.value.split('-').map(Number);
-    const isMonday = new Date(y, m - 1, d).getDay() === 1;
     const isPast = dateInput.value < todayIso;
     const isBeforeOpening = dateInput.value < GRAND_OPENING_DATE;
     // Same check order as backend/src/lib/opening-hours.ts's validateBookingSchedule: past-date,
-    // then the Grand Opening launch restriction, then Monday-closed.
-    const message = isPast ? PAST_DATE_MESSAGE : isBeforeOpening ? BEFORE_OPENING_MESSAGE : isMonday ? MONDAY_MESSAGE : '';
+    // then the Grand Opening launch restriction.
+    const message = isPast ? PAST_DATE_MESSAGE : isBeforeOpening ? BEFORE_OPENING_MESSAGE : '';
     dateInput.setCustomValidity(message);
     if (dateError) {
       dateError.textContent = message;

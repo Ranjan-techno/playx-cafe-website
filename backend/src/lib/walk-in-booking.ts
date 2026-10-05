@@ -183,7 +183,7 @@ export interface WalkInScheduleViolation {
 
 /**
  * Walk-in time rules (Stage 3A MVP): exactly the online opening-hours rules
- * (validateBookingSchedule — past date, Grand Opening, Monday closed, 11:00-23:00, must finish by
+ * (validateBookingSchedule — past date, Grand Opening, 11:00-23:00 every day, must finish by
  * closing), plus two counter-specific ones:
  *   - the start time must sit on the same 15-minute grid GET /availability enumerates
  *     (SLOT_STEP_MINUTES), so a walk-in never fragments the online slot grid;

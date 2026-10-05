@@ -375,13 +375,30 @@ test('handler: both environments share the same allocation logic and rig codes, 
   assert.equal(c.store.allocations.length, 3);
 });
 
-test('handler: same validation/schedule rules on the production route (bad body 400, Monday closed)', async () => {
+test('handler: same validation/schedule rules on the production route (bad body 400, before launch 400, after hours 400)', async () => {
   const w = handlerWorld();
   assert.equal((await invoke(w.production, bookingEvent({ ...HANDLER_BODY, customerPhone: 'nope' }))).statusCode, 400);
-  const monday = await invoke(w.production, bookingEvent({ ...HANDLER_BODY, bookingDate: '2026-09-28' }));
-  assert.equal(monday.statusCode, 400);
-  assert.equal(monday.body.error, 'closed');
+  const preLaunch = await invoke(w.production, bookingEvent({ ...HANDLER_BODY, bookingDate: '2026-09-24' }));
+  assert.equal(preLaunch.statusCode, 400);
+  assert.equal(preLaunch.body.error, 'not_yet_open');
+  const afterHours = await invoke(w.production, bookingEvent({ ...HANDLER_BODY, startTime: '22:45' }));
+  assert.equal(afterHours.statusCode, 400);
+  assert.equal(afterHours.body.error, 'invalid_time');
   assert.equal(w.inserts.length, 0);
+});
+
+test('handler: Monday is open — a Monday booking reaches the normal booking path on both routes', async () => {
+  const w = handlerWorld();
+  const mondayBody = { ...HANDLER_BODY, bookingDate: '2026-10-12' }; // Monday
+  const production = await invoke(w.production, bookingEvent(mondayBody));
+  assert.equal(production.statusCode, 201, JSON.stringify(production.body));
+  const sandbox = await invoke(w.sandbox, bookingEvent(mondayBody));
+  assert.equal(sandbox.statusCode, 201, JSON.stringify(sandbox.body));
+  assert.equal(w.inserts.length, 2);
+  // 22:45 on a Monday is still after hours, same as any other day.
+  const late = await invoke(w.production, bookingEvent({ ...mondayBody, startTime: '22:45' }));
+  assert.equal(late.statusCode, 400);
+  assert.equal(late.body.error, 'invalid_time');
 });
 
 test('handler factory: an unknown environment fails at construction, never per request', () => {

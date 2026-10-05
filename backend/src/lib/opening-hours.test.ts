@@ -20,9 +20,6 @@ import {
 test('sanity: the Grand Opening constants are what the business rule specifies', () => {
   assert.equal(GRAND_OPENING_DATE, '2026-09-25');
   assert.equal(GRAND_OPENING_TIME, '15:00');
-  // Also confirms 25 Sep 2026 is not itself a Monday, so the launch-date and Monday-closed rules
-  // never fight over the same day.
-  assert.notEqual(dayOfWeekUtc(2026, 9, 25), 1);
 });
 
 // The pinned pre-launch clock: 2026-09-24 12:00 IST. Same mock.timers pattern as
@@ -76,11 +73,34 @@ test('2026-09-26 (the day after launch): normal 11:00-23:00 operating hours appl
   assert.equal(validateBookingSchedule('2026-09-26', '10:45', 30)?.code, 'invalid_time');
 });
 
-test('Monday 2026-09-28 (after launch): the existing Monday closure still applies', () => {
+test('Monday 2026-09-28 (after launch): open like any other day', () => {
   clockAt(PRE_LAUNCH_NOON_IST_MS);
   assert.equal(dayOfWeekUtc(2026, 9, 28), 1, 'sanity check: 2026-09-28 is a Monday');
-  const violation = validateBookingSchedule('2026-09-28', '15:00', 30);
-  assert.equal(violation?.code, 'closed');
+  assert.equal(validateBookingSchedule('2026-09-28', '15:00', 30), null);
+});
+
+test('Monday 2026-10-12 (future): normal 11:00-23:00 hours apply, no closure', () => {
+  clockAt(PRE_LAUNCH_NOON_IST_MS);
+  assert.equal(dayOfWeekUtc(2026, 10, 12), 1, 'sanity check: 2026-10-12 is a Monday');
+  assert.equal(validateBookingSchedule('2026-10-12', '11:00', 30), null, 'opening time');
+  assert.equal(validateBookingSchedule('2026-10-12', '18:00', 60), null, 'mid-day');
+  assert.equal(validateBookingSchedule('2026-10-12', '22:00', 60), null, 'finishes exactly at 23:00');
+  assert.equal(validateBookingSchedule('2026-10-12', '10:45', 30)?.code, 'invalid_time', 'before 11:00');
+  assert.equal(validateBookingSchedule('2026-10-12', '22:15', 60)?.code, 'invalid_time', 'would end after 23:00');
+});
+
+test('Monday in the past is still rejected as a past date, not as a closure', () => {
+  clockAt(Date.parse('2026-10-13T12:00:00+05:30')); // Tuesday after Monday 2026-10-12
+  assert.equal(validateBookingSchedule('2026-10-12', '18:00', 30)?.code, 'invalid_date');
+});
+
+test('every day of a week (Mon 2026-10-12 .. Sun 2026-10-18) passes the same schedule validation', () => {
+  clockAt(PRE_LAUNCH_NOON_IST_MS);
+  for (let day = 12; day <= 18; day += 1) {
+    const date = `2026-10-${day}`;
+    assert.equal(validateBookingSchedule(date, '11:00', 60), null, date);
+    assert.equal(validateBookingSchedule(date, '22:15', 60)?.code, 'invalid_time', date);
+  }
 });
 
 test('direct POST /bookings cannot bypass the launch restriction: validateBookingSchedule rejects it independent of any client-supplied field', () => {

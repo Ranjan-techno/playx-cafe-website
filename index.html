@@ -236,7 +236,7 @@
       </div>
       <div class="location-detail">
         <h4>Opening Hours</h4>
-        <p>Tuesday &ndash; Sunday<br>11:00 AM &ndash; 11:00 PM<br>Monday Closed</p>
+        <p>Monday &ndash; Sunday<br>11:00 AM &ndash; 11:00 PM</p>
       </div>
       <div class="location-detail">
         <h4>Phone</h4>
@@ -323,11 +323,9 @@
           <div class="form-field">
             <label for="date">Preferred Date</label>
             <input type="date" id="date" name="date" required>
-            <!-- Play X is closed on Mondays and can't take a past date (or, before the Grand
-                 Opening, any date/time earlier than it) - js/script.js rejects all of these via
-                 setCustomValidity() and this inline message. The hint below is the proactive
-                 heads-up on Mondays so the customer doesn't hit that error blind. -->
-            <p class="form-hint">Play X is closed on Mondays.</p>
+            <!-- Play X is open 7 days a week but can't take a past date (or, before the Grand
+                 Opening, any date/time earlier than it) - js/script.js rejects these via
+                 setCustomValidity() and this inline message. -->
             <p class="form-error" id="dateError" hidden></p>
           </div>
           <div class="form-field">

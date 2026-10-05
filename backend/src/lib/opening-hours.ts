@@ -1,4 +1,4 @@
-// Story 2.6: Play X opening hours business rules — Tuesday-Sunday, 11:00-23:00, Monday closed.
+// Story 2.6: Play X opening hours business rules — open 7 days a week (Monday-Sunday), 11:00-23:00.
 //
 // No timezone library: IST (Asia/Kolkata) is a fixed UTC+5:30 offset with no DST, so "today in
 // IST" and IST<->UTC conversions are done by shifting a UTC timestamp by 5.5 hours and reading
@@ -150,13 +150,12 @@ export function istPartsToUtcDate(year: number, month: number, day: number, hour
 
 /**
  * Validates a booking's calendar date + start time against Play X's opening hours
- * (Tuesday-Sunday 11:00-23:00, Monday closed), the Grand Opening launch restriction (see
+ * (Monday-Sunday 11:00-23:00, 7 days a week), the Grand Opening launch restriction (see
  * GRAND_OPENING_DATE/GRAND_OPENING_TIME above), and the product's duration:
  *   - date must not be before IST "today" (a same-day booking for a later time today is fine —
  *     the story only asks to reject *past dates*, not a start time that has already elapsed
  *     today, so that's deliberately not checked here).
  *   - date must not be before GRAND_OPENING_DATE.
- *   - date's day-of-week must not be Monday.
  *   - startTime must be >= "11:00" (or, on GRAND_OPENING_DATE itself, >= GRAND_OPENING_TIME).
  *   - startTime + durationMinutes must be <= "23:00" (the session must finish before closing).
  * Returns null if valid, otherwise the first violation found, checked in that order. This is the
@@ -183,18 +182,14 @@ export function validateBookingSchedule(
     return { code: 'invalid_date', message: 'bookingDate cannot be in the past' };
   }
 
-  // Grand Opening launch restriction (see the constants/helpers above): checked ahead of the
-  // Monday-closed rule since it's the more specific "not open for business at all yet" case —
-  // though for any date this actually rejects, the two never disagree (25 Sep 2026 is a Friday).
+  // Grand Opening launch restriction (see the constants/helpers above): no session on any date
+  // before GRAND_OPENING_DATE. There is no day-of-week closure — every day, Monday included,
+  // follows the same 11:00-23:00 hours below.
   if (isBeforeGrandOpeningDate(dateParts)) {
     return {
       code: 'not_yet_open',
       message: `Play X Cafe's Grand Opening is ${GRAND_OPENING_DATE} at ${GRAND_OPENING_TIME} IST — bookings for earlier dates aren't available yet`,
     };
-  }
-
-  if (dayOfWeekUtc(dateParts.year, dateParts.month, dateParts.day) === 1) {
-    return { code: 'closed', message: 'Play X is closed on Mondays' };
   }
 
   let startMinutes: number;
