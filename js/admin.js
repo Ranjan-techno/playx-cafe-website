@@ -702,6 +702,75 @@
 
   bookingsLoadMoreBtn.addEventListener('click', () => loadBookings(false));
 
+  // ---- Export CSV (js/admin-bookings-export.js builds the file) ----
+  // Walks GET /admin/bookings' keyset cursor (nextCursor) at the backend's MAX_PAGE_SIZE with no
+  // filters - every booking, independent of the table's own filters/cursor above, which it never
+  // touches. Any failed page aborts the export so a partial CSV is never downloaded.
+  const Export = window.PlayXAdminBookingsExport;
+  const bookingsExportBtn = document.getElementById('bookingsExportBtn');
+  const EXPORT_PAGE_SIZE = 100;
+  const EXPORT_MAX_PAGES = 1000;
+
+  async function fetchAllBookingsForExport() {
+    let items = [];
+    let cursor = null;
+    const seenCursors = new Set();
+    for (let page = 0; page < EXPORT_MAX_PAGES; page++) {
+      const result = await adminFetch(`/admin/bookings${buildQuery({ limit: EXPORT_PAGE_SIZE, cursor: cursor || undefined })}`);
+      if (result.kind !== 'ok') return { ok: false, result };
+      items = items.concat(result.data.items || []);
+      cursor = result.data.nextCursor || null;
+      if (!cursor) return { ok: true, items };
+      if (seenCursors.has(cursor)) break;
+      seenCursors.add(cursor);
+    }
+    return { ok: false, result: { kind: 'error', data: { message: 'Export stopped: bookings pagination did not finish. Nothing was downloaded.' } } };
+  }
+
+  function downloadCsv(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  async function exportBookingsCsv() {
+    bookingsExportBtn.disabled = true;
+    bookingsExportBtn.textContent = 'Exporting...';
+    setStatus(bookingsStatus, 'Exporting all bookings...');
+    try {
+      const fetched = await fetchAllBookingsForExport();
+      if (!fetched.ok) {
+        reportViewError(bookingsStatus, fetched.result, 'Export failed - could not load all bookings. Nothing was downloaded.');
+        return;
+      }
+      const csv = Export.buildBookingsCsv(fetched.items, {
+        date: formatDateDisplay,
+        time: formatTimeDisplay
+      });
+      if (!csv) {
+        setStatus(bookingsStatus, 'There are no bookings to export.');
+        return;
+      }
+      downloadCsv(csv, Export.exportFilename(todayIstDate()));
+      const count = Export.productionOnly(fetched.items).length;
+      setStatus(bookingsStatus, `Exported ${count} booking${count === 1 ? '' : 's'} to CSV.`, 'success');
+    } catch (err) {
+      console.error('Bookings CSV export failed', err);
+      setStatus(bookingsStatus, 'Export failed. Nothing was downloaded.', 'error');
+    } finally {
+      bookingsExportBtn.disabled = false;
+      bookingsExportBtn.textContent = 'Export CSV';
+    }
+  }
+
+  bookingsExportBtn.addEventListener('click', exportBookingsCsv);
+
   bookingsTableBody.addEventListener('click', (e) => {
     const row = e.target.closest('tr[data-booking-id]');
     if (row) openBookingDetail(row.dataset.bookingId);

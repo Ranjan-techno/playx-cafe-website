@@ -109,7 +109,10 @@
     <section class="admin-view" id="view-bookings">
       <div class="admin-view-header">
         <h1>Bookings</h1>
-        <button type="button" class="btn btn-primary" id="walkInOpenBtn" aria-haspopup="dialog">New Walk-in Booking</button>
+        <div class="admin-view-actions">
+          <button type="button" class="btn btn-outline" id="bookingsExportBtn">Export CSV</button>
+          <button type="button" class="btn btn-primary" id="walkInOpenBtn" aria-haspopup="dialog">New Walk-in Booking</button>
+        </div>
       </div>
       <form class="admin-filters" id="bookingsFilters">
         <div class="admin-filter-field">
@@ -359,6 +362,7 @@
 <script src="js/admin-payment-flags.js"></script>
 <script src="js/admin-email-status.js"></script>
 <script src="js/admin-walk-in.js"></script>
+<script src="js/admin-bookings-export.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>
